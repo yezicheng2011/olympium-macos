@@ -26,7 +26,7 @@ brew install --cask --no-quarantine wine-stable
 --------------------------------------------------------------------
 2. 一键编译并打包 Universal2 混合包 (.app + .dmg + .pkg)
 --------------------------------------------------------------------
-# 在仓库根目录执行
+cd mac
 chmod +x package-universal.sh
 
 # 默认使用 ad-hoc 签名打包 Universal2 (arm64 + x86_64 混合二进制)
@@ -42,7 +42,7 @@ lipo -info dist/Olympium.app/Contents/MacOS/OlympiumMac
 # 预期输出：
 # Architectures in the fat file: .../OlympiumMac are: x86_64 arm64
 
-输出产物（位于 dist/）：
+输出产物（位于 mac/dist/）：
   dist/Olympium.app                        (Universal2 混合应用包)
   dist/Olympium-Universal-1.0.0.dmg        (Universal2 混合镜像安装包)
   dist/Olympium-Universal-1.0.0.pkg        (Universal2 混合 pkg 安装包)

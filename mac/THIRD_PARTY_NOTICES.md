@@ -1,7 +1,7 @@
 # Third-Party Notices — Olympium for macOS (Universal2)
 
 ## First-Party Code
-All first-party Swift source code and Universal2 packaging scripts in this repository are licensed under **Apache License, Version 2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+All first-party Swift source code and Universal2 packaging scripts in `mac/` are licensed under **Apache License, Version 2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)).
 
 ## Third-Party Components & External Runtimes
 

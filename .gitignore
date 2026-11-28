@@ -1,5 +1,13 @@
-.build/
+# Build outputs — packaging instructions are in BUILD*.txt; do not commit packages
+bin/
+obj/
+out/
+build/
 dist/
-*.dmg
-*.pkg
-.DS_Store
+*.user
+*.suo
+*.jks
+*.keystore
+.vs/
+.idea/
+*.pdb
