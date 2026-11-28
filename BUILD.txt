@@ -1,0 +1,54 @@
+====================================================================
+Olympium for macOS — Universal2 混合包打包指南 (BUILD.txt)
+====================================================================
+
+技术栈：Swift 5.9 + 原生 AppKit (arm64 + x86_64 Universal2 混合包)
+支持设备：Apple Silicon (M1/M2/M3/M4 arm64) 与 Intel Mac (x86_64) 单一混合包通用！
+支持功能：
+  - 统一最新金色东方龙图标（打包时自动通过 sips + iconutil 生成全分辨率 AppIcon.icns）
+  - Finder 双击原生安装与运行：
+      * macOS .dmg / .pkg / .app / Mach-O（原生 Apple Silicon / Intel / Rosetta 2）
+      * Windows .exe / .msi（自动后台 Wine + 预建前缀，无需手动配置）
+      * Linux ELF / .deb / .rpm（Lima 或 OrbStack + qemu-user-static 跨架构运行 x86/x86_64/arm32/arm64）
+      * Android .apk（精简 ADB + scrcpy 原生窗口，不含完整系统镜像）
+      * OpenHarmony .hap（精简 HDC 或本地解包，不含完整系统镜像）
+
+--------------------------------------------------------------------
+1. 前置环境 (macOS 13+)
+--------------------------------------------------------------------
+# 安装 Xcode Command Line Tools（提供 swift, lipo, sips, iconutil, hdiutil, pkgbuild）
+xcode-select --install
+
+# （可选）安装跨平台运行环境以体验全格式双击即用：
+brew install lima qemu adb scrcpy
+brew install --cask --no-quarantine wine-stable
+
+--------------------------------------------------------------------
+2. 一键编译并打包 Universal2 混合包 (.app + .dmg + .pkg)
+--------------------------------------------------------------------
+# 在仓库根目录执行
+chmod +x package-universal.sh
+
+# 默认使用 ad-hoc 签名打包 Universal2 (arm64 + x86_64 混合二进制)
+./package-universal.sh
+
+# 如需使用 Apple Developer ID 正式签名分发：
+# CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./package-universal.sh
+
+--------------------------------------------------------------------
+3. 验证是否为真正的 Universal2 (arm64 + x86_64) 混合包
+--------------------------------------------------------------------
+lipo -info dist/Olympium.app/Contents/MacOS/OlympiumMac
+# 预期输出：
+# Architectures in the fat file: .../OlympiumMac are: x86_64 arm64
+
+输出产物（位于 dist/）：
+  dist/Olympium.app                        (Universal2 混合应用包)
+  dist/Olympium-Universal-1.0.0.dmg        (Universal2 混合镜像安装包)
+  dist/Olympium-Universal-1.0.0.pkg        (Universal2 混合 pkg 安装包)
+
+--------------------------------------------------------------------
+4. 命令行快速调试
+--------------------------------------------------------------------
+./dist/Olympium.app/Contents/MacOS/OlympiumMac --status
+./dist/Olympium.app/Contents/MacOS/OlympiumMac --probe /path/to/app.exe

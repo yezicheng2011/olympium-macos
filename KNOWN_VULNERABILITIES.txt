@@ -1,0 +1,32 @@
+====================================================================
+Olympium for macOS (Universal2) — 已知安全风险与残余限制
+(KNOWN_VULNERABILITIES.txt)
+====================================================================
+
+一、已在本次审计中直接修复的代码漏洞
+--------------------------------------------------------------------
+1. [已修复] .hap ZIP 路径穿越与 .rpm CPIO 绝对路径写入 (CWE-22):
+   - Sources/OlympiumMac/CrossPlatformEngine.swift 解压 .hap 前先用
+     zipinfo 扫描并阻断含 "/" 开头或 ".." 的恶意条目；Linux 侧 .rpm 解包
+     已强制附加 --no-absolute-filenames 并剥离 SUID/SGID 位。
+2. [已修复] 剪贴板 NUL 字节与超大载荷风险:
+   - Sources/OlympiumMac/InteropHub.swift 已剥离 NUL 并限制 64 KiB 上限。
+
+二、无法单靠本项目代码根除的已知风险
+--------------------------------------------------------------------
+1. [高] 默认 ad-hoc 签名触发 Gatekeeper / 未启用 Apple 公证 (Notarization)
+   - 风险：未传入正式 Apple Developer ID 时，package-universal.sh 使用 ad-hoc
+     签名，macOS Gatekeeper 会拦截下载分发包；若用户绕过 Gatekeeper 手动放行，
+     需自行核验哈希。
+   - 无法根除原因：需要发行方自己的 Apple Developer 付费账号签名与 notarytool 公证。
+   - 缓解建议：正式发布时通过 CODESIGN_IDENTITY="..." 签名并执行 Apple 公证。
+
+2. [中] Wine / Lima / QEMU / ADB 外部工具权限边界
+   - 风险：Wine 与 Lima 挂载的用户目录可被其内运行的 Windows/Linux 应用访问；
+     本应用未启用受限 Mac App Store Sandbox（因需启动外部 Wine/Lima/ADB）。
+   - 缓解建议：限制 Lima 挂载目录范围，不运行来源不明的可执行包。
+
+3. [中] NSPasteboard 跨生态共享泄露风险
+   - 风险：同步 macOS 剪贴板至 Android/Wine 时，可能把密码管理器复制的敏感内容
+     同步到其他生态。
+   - 缓解建议：复制敏感信息前暂停同步，并使用支持 ConcealedType 的密码管理器。
