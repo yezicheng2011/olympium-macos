@@ -1,0 +1,9 @@
+Olympium for macOS (Universal2: arm64 + x86_64)
+Copyright 2026 Olympium Contributors
+
+First-party Swift source code and packaging scripts under mac/ are licensed
+under the Apache License, Version 2.0 (see mac/LICENSE).
+
+External runtime tools invoked on macOS (such as Wine, Lima, QEMU, ADB,
+scrcpy, and OpenHarmony HDC) remain under their own original licenses.
+See mac/THIRD_PARTY_NOTICES.md.
