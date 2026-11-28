@@ -45,6 +45,18 @@ public enum BinaryInspector {
         let exists = fm.fileExists(atPath: path, isDirectory: &isDir)
         let ext = (path as NSString).pathExtension.lowercased()
 
+        if exists && isDir.boolValue && ext != "app" {
+            return InspectionInfo(
+                path: path,
+                kind: .unknown,
+                targetOS: "Unknown",
+                architecture: "unknown",
+                bits: 0,
+                needsCrossArch: false,
+                plan: "Directories other than .app bundles are not supported"
+            )
+        }
+
         if exists && isDir.boolValue && ext == "app" {
             let macosDir = (path as NSString).appendingPathComponent("Contents/MacOS")
             if let files = try? fm.contentsOfDirectory(atPath: macosDir), let first = files.first {
@@ -87,14 +99,14 @@ public enum BinaryInspector {
             return InspectionInfo(path: path, kind: .debianDeb, targetOS: "Linux", architecture: arch,
                                   bits: (arch == "i386" || arch == "armhf") ? 32 : 64,
                                   needsCrossArch: arch != hostArch,
-                                  plan: "Lima/QEMU cross-arch Linux runner (\(arch) on \(hostArch))")
+                                  plan: "Lima/QEMU extracts the .deb payload only; maintainer scripts are not run (\(arch) on \(hostArch))")
         }
         if ext == "rpm" {
             let arch = guessArch(path, fallback: "x86_64")
             return InspectionInfo(path: path, kind: .rpmPackage, targetOS: "Linux", architecture: arch,
                                   bits: (arch == "i386" || arch == "armhf") ? 32 : 64,
                                   needsCrossArch: arch != hostArch,
-                                  plan: "Lima/QEMU cross-arch Linux runner (\(arch) on \(hostArch))")
+                                  plan: "Lima/QEMU extracts the .rpm payload only; maintainer scripts are not run (\(arch) on \(hostArch))")
         }
         if ext == "apk" {
             return InspectionInfo(path: path, kind: .androidApk, targetOS: "Android", architecture: "multi-abi", bits: 64,
@@ -105,13 +117,15 @@ public enum BinaryInspector {
                                   needsCrossArch: false, plan: "Slim OpenHarmony HDC install / local staging")
         }
 
-        guard let fh = FileHandle(forReadingAtPath: path) else {
+        let bytes: [UInt8]
+        do {
+            let fh = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+            defer { try? fh.close() }
+            bytes = [UInt8](try fh.read(upToCount: 4096) ?? Data())
+        } catch {
             return InspectionInfo(path: path, kind: .unknown, targetOS: "Unknown", architecture: "unknown", bits: 0,
                                   needsCrossArch: false, plan: "Unreadable file")
         }
-        defer { try? fh.close() }
-        let hdr = fh.readData(ofLength: 4096)
-        let bytes = [UInt8](hdr)
 
         // ELF magic
         if bytes.count >= 20 && bytes[0] == 0x7F && bytes[1] == 0x45 && bytes[2] == 0x4C && bytes[3] == 0x46 {

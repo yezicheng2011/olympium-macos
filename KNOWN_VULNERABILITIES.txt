@@ -5,12 +5,20 @@ Olympium for macOS (Universal2) — 已知安全风险与残余限制
 
 一、已在本次审计中直接修复的代码漏洞
 --------------------------------------------------------------------
-1. [已修复] .hap ZIP 路径穿越与 .rpm CPIO 绝对路径写入 (CWE-22):
-   - Sources/OlympiumMac/CrossPlatformEngine.swift 解压 .hap 前先用
-     zipinfo 扫描并阻断含 "/" 开头或 ".." 的恶意条目；Linux 侧 .rpm 解包
-     已强制附加 --no-absolute-filenames 并剥离 SUID/SGID 位。
+1. [已修复] .hap ZIP 路径穿越、符号链接逃逸与 .rpm CPIO 绝对路径写入 (CWE-22):
+   - Sources/OlympiumMac/CrossPlatformEngine.swift 在解压 .hap 前解析 ZIP
+     中央目录，阻断绝对路径、含 ".." 的条目、NUL 与符号链接；每次解压写入
+     新建的 UUID 目录，解压后再次确认产物留在该目录内且不含符号链接。
+     Linux 侧 .rpm 解包已强制附加 --no-absolute-filenames 并剥离 SUID/SGID 位。
+     .deb / .rpm 只提取载荷、不执行安装脚本，探测与结果文案标明为提取而非安装。
 2. [已修复] 剪贴板 NUL 字节与超大载荷风险:
    - Sources/OlympiumMac/InteropHub.swift 已剥离 NUL 并限制 64 KiB 上限。
+3. [已修复] 子进程管道在大输出时死锁:
+   - captureOutput 在等待进程退出的同时排空 stdout/stderr。HAP 条目检查改为
+     进程内解析中央目录，不再用 zipinfo 填满管道。Android 小组件 dumpsys 走同一路径。
+4. [已修复] 把普通目录当作二进制读取会终止进程:
+   - Sources/OlympiumMac/BinaryInspector.swift 在读文件头之前拒绝非 .app 目录，
+     并用可抛出的 FileHandle API 处理读取失败。
 
 二、无法单靠本项目代码根除的已知风险
 --------------------------------------------------------------------

@@ -85,23 +85,13 @@ public enum InteropHub {
         var widgets: [[String: String]] = [
             ["id": "macos.olympium.hub", "source": "native", "title": "Olympium Cross-Platform Hub"]
         ]
-        if let adb = CrossPlatformEngine.findTool("adb") {
-            let proc = Process()
-            let pipe = Pipe()
-            proc.executableURL = URL(fileURLWithPath: adb)
-            proc.arguments = ["shell", "dumpsys", "appwidget"]
-            proc.standardOutput = pipe
-            if (try? proc.run()) != nil {
-                proc.waitUntilExit()
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                if let dump = String(data: data, encoding: .utf8) {
-                    for line in dump.split(separator: "\n") {
-                        let t = line.trimmingCharacters(in: .whitespaces)
-                        if t.hasPrefix("Provider:") || t.contains("AppWidgetProviderInfo") {
-                            widgets.append(["id": "android-\(widgets.count)", "source": "android-appwidget", "title": String(t.prefix(96))])
-                            if widgets.count >= 20 { break }
-                        }
-                    }
+        if let adb = CrossPlatformEngine.findTool("adb"),
+           let captured = CrossPlatformEngine.captureOutput(adb, args: ["shell", "dumpsys", "appwidget"]) {
+            for line in captured.stdout.split(separator: "\n") {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                if t.hasPrefix("Provider:") || t.contains("AppWidgetProviderInfo") {
+                    widgets.append(["id": "android-\(widgets.count)", "source": "android-appwidget", "title": String(t.prefix(96))])
+                    if widgets.count >= 20 { break }
                 }
             }
         }
